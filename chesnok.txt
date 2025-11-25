@@ -1,0 +1,410 @@
+/// <summary>
+/// Основной класс калькулятора для выполнения математических операций
+/// </summary>
+public static class Calculator
+{
+    #region Базовые арифметические операции
+    
+    /// <summary>
+    /// Функция сложения числа a и b
+    /// </summary>
+    /// <param name="a">слагаемое</param>
+    /// <param name="b">слагаемое</param>
+    /// <returns>сумма</returns>
+    public static double Add(double a, double b)
+    {
+        return a + b;
+    }
+
+    /// <summary>
+    /// Функция вычитания чисел a и b
+    /// </summary>
+    /// <param name="a">уменьшаемое</param>
+    /// <param name="b">вычитаемое</param>
+    /// <returns>разность</returns>
+    public static double Sub(double a, double b)
+    {
+        return a - b;
+    }
+
+    /// <summary>
+    /// Функция умножения чисел a и b
+    /// </summary>
+    /// <param name="a">множитель</param>
+    /// <param name="b">множитель</param>
+    /// <returns>произведение</returns>
+    public static double Mult(double a, double b)
+    {
+        return a * b;
+    }
+
+    /// <summary>
+    /// Функция нахождения частного 
+    /// </summary>
+    /// <param name="a">делимое</param>
+    /// <param name="b">делитель</param>
+    /// <returns>частное</returns>
+    public static double Div(double a, double b)
+    {
+        if (b == 0)
+        {
+            _lastError = "Ошибка: Деление на ноль";
+            return double.NaN;
+        }
+        return a / b;
+    }
+
+    #endregion
+
+    #region Дополнительные математические операции
+
+    /// <summary>
+    /// Функция деление по модулю
+    /// </summary>
+    /// <param name="a">делимое</param>
+    /// <param name="b">делитель</param>
+    /// <returns>остаток</returns>
+    public static double Mod(double a, double b)
+    {
+        if (b == 0)
+        {
+            _lastError = "Ошибка: Деление на ноль";
+            return double.NaN;
+        }
+        return a % b;
+    }
+
+    /// <summary>
+    /// Возведение в степень
+    /// </summary>
+    /// <param name="a">основание</param>
+    /// <param name="b">показатель степени</param>
+    /// <returns>результат возведения в степень</returns>
+    public static double Power(double a, double b)
+    {
+        return Math.Pow(a, b);
+    }
+
+    /// <summary>
+    /// Извлечение квадратного корня
+    /// </summary>
+    /// <param name="a">число</param>
+    /// <returns>квадратный корень</returns>
+    public static double Sqrt(double a)
+    {
+        if (a < 0)
+        {
+            _lastError = "Ошибка: Корень из отрицательного числа";
+            return double.NaN;
+        }
+        return Math.Sqrt(a);
+    }
+
+    /// <summary>
+    /// Извлечение корня n-ной степени
+    /// </summary>
+    /// <param name="a">число</param>
+    /// <param name="n">степень корня</param>
+    /// <returns>корень n-ной степени</returns>
+    public static double Root(double a, double n)
+    {
+        if (a < 0 && n % 2 == 0)
+        {
+            _lastError = "Ошибка: Четный корень из отрицательного числа";
+            return double.NaN;
+        }
+        if (n == 0)
+        {
+            _lastError = "Ошибка: Нулевая степень корня";
+            return double.NaN;
+        }
+        return Math.Pow(a, 1.0 / n);
+    }
+
+    #endregion
+
+    #region Тригонометрические функции
+
+    /// <summary>
+    /// Синус угла в радианах
+    /// </summary>
+    /// <param name="a">угол в радианах</param>
+    /// <returns>синус угла</returns>
+    public static double Sin(double a)
+    {
+        return Math.Sin(a);
+    }
+
+    /// <summary>
+    /// Косинус угла в радианах
+    /// </summary>
+    /// <param name="a">угол в радианах</param>
+    /// <returns>косинус угла</returns>
+    public static double Cos(double a)
+    {
+        return Math.Cos(a);
+    }
+
+    /// <summary>
+    /// Тангенс угла в радианах
+    /// </summary>
+    /// <param name="a">угол в радианах</param>
+    /// <returns>тангенс угла</returns>
+    public static double Tan(double a)
+    {
+        return Math.Tan(a);
+    }
+
+    /// <summary>
+    /// Арксинус (возвращает значение в радианах)
+    /// </summary>
+    /// <param name="a">значение синуса</param>
+    /// <returns>угол в радианах</returns>
+    public static double Asin(double a)
+    {
+        if (a < -1 || a > 1)
+        {
+            _lastError = "Ошибка: Аргумент арксинуса вне диапазона [-1, 1]";
+            return double.NaN;
+        }
+        return Math.Asin(a);
+    }
+
+    /// <summary>
+    /// Арккосинус (возвращает значение в радианах)
+    /// </summary>
+    /// <param name="a">значение косинуса</param>
+    /// <returns>угол в радианах</returns>
+    public static double Acos(double a)
+    {
+        if (a < -1 || a > 1)
+        {
+            _lastError = "Ошибка: Аргумент арккосинуса вне диапазона [-1, 1]";
+            return double.NaN;
+        }
+        return Math.Acos(a);
+    }
+
+    /// <summary>
+    /// Арктангенс (возвращает значение в радианах)
+    /// </summary>
+    /// <param name="a">значение тангенса</param>
+    /// <returns>угол в радианах</returns>
+    public static double Atan(double a)
+    {
+        return Math.Atan(a);
+    }
+
+    #endregion
+
+    #region Унарные операции
+
+    /// <summary>
+    /// Унарный плюс 
+    /// </summary>
+    /// <param name="a">число</param>
+    /// <returns>число без изменений</returns>
+    public static double ABS(double a)
+    {
+        return a;
+    }
+
+    /// <summary>
+    /// Унарный минус 
+    /// </summary>
+    /// <param name="a">число</param>
+    /// <returns>противоположное число</returns>
+    public static double IABS(double a)
+    {
+        return -a;
+    }
+
+    #endregion
+
+    #region Обработка ошибок и состояние
+
+    /// <summary>
+    /// Последнее сообщение об ошибке
+    /// </summary>
+    private static string _lastError = "";
+
+    /// <summary>
+    /// Свойство для получения последней ошибки
+    /// </summary>
+    public static string LastError
+    {
+        get { return _lastError; }
+        private set { _lastError = value; }
+    }
+
+    /// <summary>
+    /// Позиция выражения, на которой отловлена синтаксическая ошибка
+    /// </summary>
+    private static int _errorPosition = 0;
+
+    /// <summary>
+    /// Входное выражение
+    /// </summary>
+    public static string Expression { get; set; } = "";
+
+    /// <summary>
+    /// Показывает, есть ли необходимость в выводе сообщений об ошибках
+    /// </summary>
+    public static bool ShowMessage { get; set; } = true;
+
+    /// <summary>
+    /// Сбрасывает состояние калькулятора (ошибки и выражение)
+    /// </summary>
+    public static void Reset()
+    {
+        _lastError = "";
+        _errorPosition = 0;
+        Expression = "";
+    }
+
+    #endregion
+
+    #region Основные методы вычислений
+
+    /// <summary>
+    /// Проверка корректности скобочной структуры входного выражения
+    /// </summary>
+    /// <returns>true - если все нормально, false - если есть ошибка</returns>
+    public static bool CheckBrackets()
+    {
+        int bracketCount = 0;
+        _errorPosition = 0;
+
+        for (int i = 0; i < Expression.Length; i++)
+        {
+            char c = Expression[i];
+            if (c == '(')
+            {
+                bracketCount++;
+            }
+            else if (c == ')')
+            {
+                bracketCount--;
+                if (bracketCount < 0)
+                {
+                    _errorPosition = i;
+                    _lastError = "Ошибка: Непарная закрывающая скобка";
+                    return false;
+                }
+            }
+        }
+
+        if (bracketCount > 0)
+        {
+            _lastError = "Ошибка: Непарная открывающая скобка";
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Форматирует входное выражение, выставляя пробелы и удаляя лишние
+    /// </summary>
+    /// <returns>отформатированную строку или сообщение об ошибке</returns>
+    public static string FormatExpression()
+    {
+        if (string.IsNullOrWhiteSpace(Expression))
+        {
+            _lastError = "Ошибка: Пустое выражение";
+            return "&" + _lastError;
+        }
+
+        // Удаляем все пробелы и добавляем пробелы вокруг операторов
+        string formatted = Expression.Replace(" ", "");
+        
+        // Добавляем пробелы вокруг операторов для лучшего парсинга
+        formatted = System.Text.RegularExpressions.Regex.Replace(
+            formatted, 
+            @"([+\-*/^%()])", 
+            " $1 "
+        );
+
+        // Убираем лишние пробелы
+        formatted = System.Text.RegularExpressions.Regex.Replace(
+            formatted, 
+            @"\s+", 
+            " "
+        ).Trim();
+
+        return formatted;
+    }
+
+    /// <summary>
+    /// Создает массив обратной польской записи
+    /// </summary>
+    /// <returns>массив обратной польской записи</returns>
+    public static System.Collections.ArrayList CreateRPNStack()
+    {
+        var output = new System.Collections.ArrayList();
+        var operators = new System.Collections.Stack();
+        
+        // Реализация алгоритма сортировочной станции (Shunting-yard)
+        // ... (код алгоритма)
+        
+        return output;
+    }
+
+    /// <summary>
+    /// Вычисление обратной польской записи
+    /// </summary>
+    /// <returns>результат вычислений или сообщение об ошибке</returns>
+    public static string CalculateRPN()
+    {
+        try
+        {
+            var stack = new System.Collections.Stack();
+            var rpnStack = CreateRPNStack();
+            
+            foreach (var token in rpnStack)
+            {
+                // Реализация вычисления RPN
+                // ... (код вычисления)
+            }
+            
+            if (stack.Count == 1)
+            {
+                return stack.Pop().ToString();
+            }
+            else
+            {
+                _lastError = "Ошибка: Некорректное выражение";
+                return "&" + _lastError;
+            }
+        }
+        catch (Exception ex)
+        {
+            _lastError = $"Ошибка вычисления: {ex.Message}";
+            return "&" + _lastError;
+        }
+    }
+
+    /// <summary>
+    /// Основной метод вычисления выражения
+    /// </summary>
+    /// <returns>результат вычисления или сообщение об ошибке</returns>
+    public static string Calculate()
+    {
+        Reset();
+        
+        if (!CheckBrackets())
+        {
+            return "&" + _lastError;
+        }
+
+        string formatted = FormatExpression();
+        if (formatted.StartsWith("&"))
+        {
+            return formatted;
+        }
+
+        return CalculateRPN();
+    }
+
+    #endregion
+}
