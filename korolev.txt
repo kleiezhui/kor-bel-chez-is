@@ -1,0 +1,444 @@
+3.1 Модуль математических операций (CalcClass.dll) - Обновленная версия
+
+csharp
+public static class CalcClass
+{
+    private static string _lastError = "";
+    public static string lastError
+    {
+        get { return _lastError; }
+        set { _lastError = value; }
+    }
+
+    // Основные математические операции остаются без изменений
+    public static int Add(long a, long b)
+    {
+        try
+        {
+            if (a < int.MinValue || a > int.MaxValue || 
+                b < int.MinValue || b > int.MaxValue)
+            {
+                _lastError = "Error 06";
+                throw new OverflowException();
+            }
+            
+            long result = a + b;
+            
+            if (result < int.MinValue || result > int.MaxValue)
+            {
+                _lastError = "Error 06";
+                throw new OverflowException();
+            }
+            
+            _lastError = "";
+            return (int)result;
+        }
+        catch (OverflowException)
+        {
+            throw;
+        }
+    }
+
+    // Остальные методы (Sub, Mult, Div, Mod, ABS, IABS) остаются без изменений
+    // ...
+}
+
+3.2 Модуль графического интерфейса (calc.exe) - Полностью переработан
+
+public partial class CalculatorForm : Form
+{
+    private TextBox expressionTextBox;
+    private TextBox resultTextBox;
+    private Button[] digitButtons;
+    private Button[] operatorButtons;
+    private Button equalsButton, clearButton, backspaceButton;
+    private Button memoryRecallButton, memoryPlusButton, memoryClearButton;
+    private Button signToggleButton;
+    private Button leftParenthesisButton, rightParenthesisButton;
+    
+    private long memoryValue = 0;
+    private DateTime lastSignToggleTime = DateTime.MinValue;
+    private bool wasSignToggled = false;
+
+    public CalculatorForm()
+    {
+        InitializeComponent();
+        SetupKeyboardHandlers();
+    }
+
+    private void InitializeComponent()
+    {
+        // Настройка формы
+        this.Text = "Калькулятор";
+        this.Size = new Size(350, 450);
+        this.KeyPreview = true; // Важно для обработки клавиатуры
+        
+        // Поле ввода выражения с поддержкой курсора
+        expressionTextBox = new TextBox()
+        {
+            Location = new Point(10, 10),
+            Size = new Size(310, 30),
+            Font = new Font("Arial", 12),
+            Text = "",
+            ReadOnly = false, // Разрешаем прямое редактирование
+            ShortcutsEnabled = true // Разрешаем стандартные сочетания клавиш
+        };
+        
+        // Поле результата
+        resultTextBox = new TextBox()
+        {
+            Location = new Point(10, 45),
+            Size = new Size(310, 30),
+            Font = new Font("Arial", 12),
+            Text = "0",
+            ReadOnly = true
+        };
+
+        // Создание кнопок цифр
+        digitButtons = new Button[10];
+        for (int i = 0; i < 10; i++)
+        {
+            digitButtons[i] = new Button()
+            {
+                Text = i.ToString(),
+                Size = new Size(50, 40),
+                Tag = i.ToString()
+            };
+            digitButtons[i].Click += DigitButton_Click;
+        }
+
+        // Создание кнопок операторов
+        string[] operators = { "+", "-", "*", "/", "mod" };
+        operatorButtons = new Button[operators.Length];
+        for (int i = 0; i < operators.Length; i++)
+        {
+            operatorButtons[i] = new Button()
+            {
+                Text = operators[i],
+                Size = new Size(50, 40),
+                Tag = operators[i]
+            };
+            operatorButtons[i].Click += OperatorButton_Click;
+        }
+
+        // Специальные кнопки
+        equalsButton = new Button() { Text = "=", Size = new Size(50, 40) };
+        clearButton = new Button() { Text = "C", Size = new Size(50, 40) };
+        backspaceButton = new Button() { Text = "⌫", Size = new Size(50, 40) };
+        memoryRecallButton = new Button() { Text = "MR", Size = new Size(50, 40) };
+        memoryPlusButton = new Button() { Text = "M+", Size = new Size(50, 40) };
+        memoryClearButton = new Button() { Text = "MC", Size = new Size(50, 40) };
+        signToggleButton = new Button() { Text = "+/-", Size = new Size(50, 40) };
+        leftParenthesisButton = new Button() { Text = "(", Size = new Size(50, 40) };
+        rightParenthesisButton = new Button() { Text = ")", Size = new Size(50, 40) };
+
+        // Подписка на события
+        equalsButton.Click += EqualsButton_Click;
+        clearButton.Click += ClearButton_Click;
+        backspaceButton.Click += BackspaceButton_Click;
+        memoryRecallButton.Click += MemoryRecallButton_Click;
+        memoryPlusButton.Click += MemoryPlusButton_Click;
+        memoryClearButton.Click += MemoryClearButton_Click;
+        signToggleButton.Click += SignToggleButton_Click;
+        leftParenthesisButton.Click += ParenthesisButton_Click;
+        rightParenthesisButton.Click += ParenthesisButton_Click;
+
+        // Размещение кнопок на форме
+        ArrangeButtons();
+        
+        // Добавление элементов на форму
+        this.Controls.AddRange(new Control[] {
+            expressionTextBox, resultTextBox,
+            equalsButton, clearButton, backspaceButton,
+            memoryRecallButton, memoryPlusButton, memoryClearButton,
+            signToggleButton, leftParenthesisButton, rightParenthesisButton
+        });
+        
+        foreach (var button in digitButtons.Concat(operatorButtons))
+        {
+            this.Controls.Add(button);
+        }
+    }
+
+    private void SetupKeyboardHandlers()
+    {
+        // Обработка нажатий клавиш на форме
+        this.KeyDown += CalculatorForm_KeyDown;
+        
+        // Обработка событий поля ввода
+        expressionTextBox.KeyDown += ExpressionTextBox_KeyDown;
+        expressionTextBox.KeyPress += ExpressionTextBox_KeyPress;
+        
+        // Фокус на поле ввода при запуске
+        expressionTextBox.Focus();
+    }
+
+    private void CalculatorForm_KeyDown(object sender, KeyEventArgs e)
+    {
+        switch (e.KeyCode)
+        {
+            case Keys.Enter:
+                CalculateExpression();
+                e.Handled = true;
+                break;
+            case Keys.Escape:
+                this.Close();
+                e.Handled = true;
+                break;
+            case Keys.Back:
+                HandleBackspace();
+                e.Handled = true;
+                break;
+            case Keys.Delete:
+                ClearExpression();
+                e.Handled = true;
+                break;
+        }
+    }
+
+    private void ExpressionTextBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        // Дополнительная обработка для поля ввода
+        if (e.KeyCode == Keys.Enter)
+        {
+            CalculateExpression();
+            e.Handled = true;
+        }
+    }
+
+    private void ExpressionTextBox_KeyPress(object sender, KeyPressEventArgs e)
+    {
+        // Обработка ввода с клавиатуры
+        if (char.IsDigit(e.KeyChar))
+        {
+            // Цифры разрешены - стандартная обработка
+            return;
+        }
+        else if (IsAllowedOperator(e.KeyChar))
+        {
+            InsertAtCursor(e.KeyChar.ToString());
+            e.Handled = true; // Предотвращаем стандартную обработку
+        }
+        else if (e.KeyChar == '(' || e.KeyChar == ')')
+        {
+            InsertAtCursor(e.KeyChar.ToString());
+            e.Handled = true;
+        }
+        else if (e.KeyChar == ' ' || e.KeyChar == '\t')
+        {
+            // Пробелы и табуляция разрешены
+            return;
+        }
+        else
+        {
+            // Запрещаем все остальные символы
+            e.Handled = true;
+        }
+    }
+
+    private bool IsAllowedOperator(char c)
+    {
+        return c == '+' || c == '-' || c == '*' || c == '/' || c == 'm' || c == 'M';
+    }
+
+    // === ОСНОВНЫЕ МЕТОДЫ ДЛЯ РАБОТЫ С КУРСОРОМ ===
+
+    private void InsertAtCursor(string text)
+    {
+        int cursorPosition = expressionTextBox.SelectionStart;
+        string currentText = expressionTextBox.Text;
+        
+        
+        // Перемещение курсора после вставленного текста
+        expressionTextBox.SelectionStart = cursorPosition + text.Length;
+        expressionTextBox.Focus();
+    }
+
+    private void DeleteAtCursor()
+    {
+        if (expressionTextBox.SelectionLength > 0)
+
+        {
+            // Удаление выделенного текста
+            int start = expressionTextBox.SelectionStart;
+            int length = expressionTextBox.SelectionLength;
+            expressionTextBox.Text = expressionTextBox.Text.Remove(start, length);
+            expressionTextBox.SelectionStart = start;
+        }
+        else if (expressionTextBox.SelectionStart > 0)
+        {
+            // Удаление символа перед курсором
+            int cursorPosition = expressionTextBox.SelectionStart;
+            expressionTextBox.Text = expressionTextBox.Text.Remove(cursorPosition - 1, 1);
+            expressionTextBox.SelectionStart = cursorPosition - 1;
+        }
+        expressionTextBox.Focus();
+    }
+
+    private void HandleBackspace()
+    {
+        DeleteAtCursor();
+    }
+
+    // === ОБРАБОТЧИКИ СОБЫТИЙ КНОПОК ===
+
+    private void DigitButton_Click(object sender, EventArgs e)
+    {
+        Button button = (Button)sender;
+        InsertAtCursor(button.Tag.ToString());
+    }
+
+    private void OperatorButton_Click(object sender, EventArgs e)
+    {
+        Button button = (Button)sender;
+        InsertAtCursor(button.Tag.ToString());
+    }
+
+    private void ParenthesisButton_Click(object sender, EventArgs e)
+    {
+        Button button = (Button)sender;
+        InsertAtCursor(button.Text);
+    }
+
+    private void EqualsButton_Click(object sender, EventArgs e)
+    {
+        CalculateExpression();
+    }
+
+    private void ClearButton_Click(object sender, EventArgs e)
+    {
+        ClearExpression();
+    }
+
+    private void BackspaceButton_Click(object sender, EventArgs e)
+    {
+        HandleBackspace();
+    }
+
+    private void SignToggleButton_Click(object sender, EventArgs e)
+    {
+        DateTime currentTime = DateTime.Now;
+        
+        if (wasSignToggled && (currentTime - lastSignToggleTime).TotalSeconds < 3)
+        {
+            // Быстрое нажатие - меняем последний оператор
+            ChangeLastOperator();
+        }
+        else
+        {
+            // Медленное нажатие - добавляем унарный минус
+            InsertAtCursor("m");
+            wasSignToggled = true;
+        }
+        
+        lastSignToggleTime = currentTime;
+    }
+
+    private void ChangeLastOperator()
+    {
+        string text = expressionTextBox.Text;
+        int cursorPos = expressionTextBox.SelectionStart;
+        
+        // Поиск последнего оператора для изменения
+        // (упрощенная реализация - в реальности нужен более сложный алгоритм)
+        if (text.EndsWith("m"))
+        {
+            expressionTextBox.Text = text.Substring(0, text.Length - 1) + "p";
+            expressionTextBox.SelectionStart = cursorPos;
+        }
+        else if (text.EndsWith("p"))
+        {
+            expressionTextBox.Text = text.Substring(0, text.Length - 1) + "m";
+            expressionTextBox.SelectionStart = cursorPos;
+        }
+    }
+
+    // === МЕТОДЫ ВЫЧИСЛЕНИЙ ===
+
+    private void CalculateExpression()
+    {
+        try
+        {
+            AnalaizerClass.expression = expressionTextBox.Text;
+            string result = AnalaizerClass.Estimate();
+            resultTextBox.Text = result;
+            
+            // Если вычисление успешно, фокус остается на поле ввода
+            expressionTextBox.Focus();
+        }
+        catch (Exception ex)
+        {
+            resultTextBox.Text = "Error: " + ex.Message;
+        }
+    }
+
+    private void ClearExpression()
+    {
+        expressionTextBox.Text = "";
+        expressionTextBox.Focus();
+    }
+
+    // === МЕТОДЫ РАБОТЫ С ПАМЯТЬЮ ===
+
+    private void MemoryRecallButton_Click(object sender, EventArgs e)
+    {
+        InsertAtCursor(memoryValue.ToString());
+    }
+
+    private void MemoryPlusButton_Click(object sender, EventArgs e)
+    {
+        if (long.TryParse(resultTextBox.Text, out long number))
+        {
+            try
+            {
+                memoryValue = CalcClass.Add(memoryValue, number);
+            }
+            catch (Exception)
+            {
+                MessageBox.Show("Невозможно преобразовать к числу", "Ошибка", 
+                              MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+    }
+
+    private void MemoryClearButton_Click(object sender, EventArgs e)
+    {
+        memoryValue = 0;
+    }
+
+    // === РАСПОЛОЖЕНИЕ КНОПОК НА ФОРМЕ ===
+
+    private void ArrangeButtons()
+    {
+        // Расположение цифровых кнопок (3x4 grid)
+        for (int i = 1; i <= 9; i++)
+        {
+            int row = (9 - i) / 3;
+            int col = (i - 1) % 3;
+            digitButtons[i].Location = new Point(10 + col * 55, 150 + row * 45);
+        }
+        digitButtons[0].Location = new Point(10 + 55, 150 + 3 * 45);
+
+        // Расположение операторов и специальных кнопок
+        equalsButton.Location = new Point(230, 240);
+        clearButton.Location = new Point(230, 150);
+        backspaceButton.Location = new Point(230, 195);
+        
+        // Кнопки памяти
+        memoryRecallButton.Location = new Point(175, 150);
+        memoryPlusButton.Location = new Point(175, 195);
+        memoryClearButton.Location = new Point(175, 240);
+        
+        // Дополнительные кнопки
+        signToggleButton.Location = new Point(10, 240);
+        leftParenthesisButton.Location = new Point(65, 240);
+        rightParenthesisButton.Location = new Point(120, 240);
+        
+        // Кнопки операторов
+        operatorButtons[0].Location = new Point(230, 285); // +
+        operatorButtons[1].Location = new Point(175, 285); // -
+        operatorButtons[2].Location = new Point(120, 285); // *
+        operatorButtons[3].Location = new Point(65, 285);  // /
+        operatorButtons[4].Location = new Point(10, 285);  // mod
+    }
+}
